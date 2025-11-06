@@ -139,29 +139,27 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     }
   };
 
-  // Handle ESC key to close and wheel navigation
+  // Handle keyboard navigation (ESC, arrows) and page input focus
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't override if user is typing in the page input
+      if (document.activeElement instanceof HTMLInputElement) {
+        return;
+      }
+
       if (e.key === 'Escape') {
         onClose();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        goToNextPage();
+        e.preventDefault();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        goToPrevPage();
+        e.preventDefault();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
-  // Handle mouse wheel for page navigation
-  const handleWheel = (e: React.WheelEvent) => {
-    // Only navigate if not scrolling text (if scrollbar exists)
-    if (e.deltaY > 0) {
-      // Scroll down = next page
-      goToNextPage();
-    } else if (e.deltaY < 0) {
-      // Scroll up = previous page
-      goToPrevPage();
-    }
-    e.preventDefault();
-  };
+  }, [onClose, currentPage, numPages]);
 
   return (
     <div className="pdf-viewer-overlay" onClick={onClose}>
@@ -203,7 +201,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
           )}
 
           {!error && blobUrl && (
-            <div className="pdf-document-container" onWheel={handleWheel}>
+            <div className="pdf-document-container">
               <Document
                 file={blobUrl}
                 options={options}
