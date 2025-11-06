@@ -25,12 +25,14 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [scale, setScale] = useState(1.0);
-  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
 
   const pdfUrl = `http://localhost:5000/api/documents/${documentId}/view`;
 
-  // Fetch PDF as blob/arraybuffer to avoid URL loading issues
+  // Fetch PDF and create a Blob URL to avoid Web Worker detachment issues
   React.useEffect(() => {
+    let currentBlobUrl: string | null = null;
+
     const fetchPDF = async () => {
       try {
         console.log('===== PDF FETCH START =====');
@@ -39,6 +41,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
 
         setLoading(true);
         setError(null);
+        setBlobUrl(null);
 
         console.log('Fetching PDF from URL...');
         const response = await fetch(pdfUrl);
@@ -54,18 +57,13 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         console.log('Blob size:', blob.size, 'bytes');
         console.log('Blob type:', blob.type);
 
-        console.log('Converting to ArrayBuffer...');
-        const arrayBuffer = await blob.arrayBuffer();
-        console.log('ArrayBuffer size:', arrayBuffer.byteLength, 'bytes');
-
-        // Create a proper copy of the ArrayBuffer to avoid detached buffer issues with Web Workers
-        // We create a new Uint8Array from the arrayBuffer, then make an explicit copy of it
-        const uint8View = new Uint8Array(arrayBuffer);
-        const uint8Copy = new Uint8Array(uint8View.length);
-        uint8Copy.set(uint8View);
-        console.log('Uint8Array copy created, size:', uint8Copy.length, 'bytes');
-        setPdfData(uint8Copy);
-        console.log('PDF data set successfully');
+        // Create a Blob URL instead of passing raw buffer
+        // This avoids Worker detachment issues with react-pdf
+        const url = URL.createObjectURL(blob);
+        console.log('Blob URL created:', url);
+        currentBlobUrl = url;
+        setBlobUrl(url);
+        console.log('PDF blob URL set successfully');
         console.log('===== PDF FETCH SUCCESS =====');
       } catch (err) {
         console.error('===== PDF FETCH ERROR =====');
@@ -78,6 +76,14 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     };
 
     fetchPDF();
+
+    // Cleanup: revoke the blob URL when component unmounts
+    return () => {
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+        console.log('Blob URL revoked');
+      }
+    };
   }, [documentId, pdfUrl]);
 
   // Sync currentPage with pageNumber prop changes
@@ -177,10 +183,10 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
             </div>
           )}
 
-          {!error && pdfData && (
+          {!error && blobUrl && (
             <div className="pdf-document-container">
               <Document
-                file={{ data: pdfData }}
+                file={blobUrl}
                 options={options}
                 onLoadSuccess={onDocumentLoadSuccess}
                 onLoadError={onDocumentLoadError}
