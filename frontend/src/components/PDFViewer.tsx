@@ -58,9 +58,13 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         const arrayBuffer = await blob.arrayBuffer();
         console.log('ArrayBuffer size:', arrayBuffer.byteLength, 'bytes');
 
-        // Convert to Uint8Array to avoid detached ArrayBuffer issues
-        const uint8 = new Uint8Array(arrayBuffer.slice(0));
-        setPdfData(uint8);
+        // Create a proper copy of the ArrayBuffer to avoid detached buffer issues with Web Workers
+        // We create a new Uint8Array from the arrayBuffer, then make an explicit copy of it
+        const uint8View = new Uint8Array(arrayBuffer);
+        const uint8Copy = new Uint8Array(uint8View.length);
+        uint8Copy.set(uint8View);
+        console.log('Uint8Array copy created, size:', uint8Copy.length, 'bytes');
+        setPdfData(uint8Copy);
         console.log('PDF data set successfully');
         console.log('===== PDF FETCH SUCCESS =====');
       } catch (err) {
