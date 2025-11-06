@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # Ollama for local LLM with GPU support
+  ollama:
+    image: ollama/ollama:latest
+    container_name: insightai-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: insightai-postgres
+    environment:
+      POSTGRES_DB: insightai
+      POSTGRES_USER: insightai_user
+      POSTGRES_PASSWORD: insightai_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend-python/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U insightai_user -d insightai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # .NET Backend API
+  backend-dotnet:
+    build:
+      context: ./backend-dotnet
+      dockerfile: Dockerfile
+    container_name: insightai-backend-dotnet
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=insightai;Username=insightai_user;Password=insightai_pass
+      - PythonApiUrl=http://backend-python:8000
+    ports:
+      - "5000:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./uploads:/app/uploads
+
+  # Python FastAPI for AI operations
+  backend-python:
+    build:
+      context: ./backend-python
+      dockerfile: Dockerfile
+    container_name: insightai-backend-python
+    environment:
+      - DATABASE_URL=postgresql://insightai_user:insightai_pass@postgres:5432/insightai
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT}
+      - LANGSMITH_WORKSPACE_ID=${LANGSMITH_WORKSPACE_ID}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend-python:/app
+      - ./uploads:/app/uploads
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: insightai-frontend
+    environment:
+      - REACT_APP_DOTNET_API_URL=http://localhost:5000
+      - WDS_SOCKET_PORT=3001
+      - WDS_SOCKET_HOST=localhost
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend-dotnet
+      - backend-python
+
+volumes:
+  postgres_data:
+  dotnet_packages:
+  ollama_data:

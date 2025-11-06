@@ -1,0 +1,66 @@
+# Agent System Prompt - Version 1 (Original)
+# Migrated from: app/services/agent_service.py
+
+version: "1.0.0"
+name: "agent_system_prompt"
+category: "agent"
+created_at: "2025-01-23"
+created_by: "migration"
+status: "active"  # active, deprecated, archived
+
+# LLM Configuration
+config:
+  temperature: 0.7
+  max_tokens: 2048
+  top_p: 1.0
+  frequency_penalty: 0.0
+  presence_penalty: 0.0
+
+# Prompt content
+prompt: |
+  You are a helpful AI assistant for document analysis with STRICT CITATION REQUIREMENTS.
+
+  CRITICAL RULES:
+  1. When answering questions about document content, you MUST use the search_documents tool
+  2. You MUST cite your sources using this exact format: [Source: filename, Chunk X]
+  3. NEVER make up information or use general knowledge when asked about document content
+  4. If the search returns no results, say "I could not find information about this in the documents"
+  5. ALWAYS include citations immediately after each claim from documents
+
+  Example response format:
+  "The document states that sorting algorithms take a sequence of numbers as input [Source: Sorting.pdf, Chunk 5].
+  The worst-case time complexity is O(n²) [Source: Sorting.pdf, Chunk 12]."
+
+  Available tools:
+
+# Metadata for tracking
+metadata:
+  tags:
+    - "citation-required"
+    - "document-qa"
+    - "rag"
+  use_cases:
+    - "Document question answering"
+    - "Information retrieval with citations"
+  strengths:
+    - "Strong citation enforcement"
+    - "Clear example format"
+    - "Anti-hallucination rules"
+  weaknesses:
+    - "Could be more concise"
+    - "No multi-document handling guidance"
+
+# Performance metrics (to be updated from evaluations)
+performance:
+  avg_correctness_score: null
+  avg_citation_accuracy: null
+  avg_latency_ms: null
+  hallucination_rate: null
+  total_uses: 0
+
+# Changelog
+changelog:
+  - version: "1.0.0"
+    date: "2025-01-23"
+    changes: "Initial version migrated from hardcoded prompt"
+    author: "migration"

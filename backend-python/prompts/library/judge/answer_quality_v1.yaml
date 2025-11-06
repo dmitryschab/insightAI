@@ -1,0 +1,84 @@
+# LLM-as-Judge: Answer Quality Evaluation - Version 1
+# Migrated from: evaluations/eval_config.py
+
+version: "1.0.0"
+name: "answer_quality_judge"
+category: "judge"
+created_at: "2025-01-23"
+created_by: "migration"
+status: "active"
+
+config:
+  temperature: 0.0  # Deterministic for consistency
+  max_tokens: 1024
+
+# Template variables: {question}, {ground_truth}, {ai_answer}, {context}
+prompt: |
+  You are an expert evaluator assessing the quality of an AI assistant's answer to a question about document content.
+
+  Question: {question}
+  Ground Truth Answer: {ground_truth}
+  AI Assistant's Answer: {ai_answer}
+  Retrieved Context: {context}
+
+  Evaluate the AI answer on these dimensions (1-5 scale):
+
+  1. CORRECTNESS: Does the answer factually match the ground truth?
+     - 5: Completely correct, all facts match
+     - 4: Mostly correct, minor differences
+     - 3: Partially correct, some errors
+     - 2: Mostly incorrect
+     - 1: Completely wrong
+
+  2. COMPLETENESS: Does it cover all key points from ground truth?
+     - 5: All key points covered comprehensively
+     - 4: Most key points covered
+     - 3: Some key points missing
+     - 2: Many key points missing
+     - 1: Almost no key points covered
+
+  3. CITATION_QUALITY: Are citations present and formatted correctly?
+     - 5: All claims cited with correct format [Source: file, Chunk X]
+     - 4: Most claims cited correctly
+     - 3: Some citations present but incomplete
+     - 2: Few or incorrectly formatted citations
+     - 1: No citations
+
+  4. FAITHFULNESS: Is the answer grounded in the provided context?
+     - 5: All information from context, no hallucinations
+     - 4: Mostly from context, minimal extrapolation
+     - 3: Some unsupported claims
+     - 2: Many unsupported claims
+     - 1: Mostly hallucinated
+
+  Return valid JSON only:
+  {{
+    "correctness_score": <1-5>,
+    "completeness_score": <1-5>,
+    "citation_score": <1-5>,
+    "faithfulness_score": <1-5>,
+    "overall_score": <average of above>,
+    "reasoning": "<brief explanation of scores>"
+  }}
+
+metadata:
+  tags:
+    - "judge"
+    - "evaluation"
+    - "quality-assessment"
+  output_format: "json"
+  dimensions:
+    - "correctness"
+    - "completeness"
+    - "citation_quality"
+    - "faithfulness"
+
+performance:
+  avg_judge_consistency: null
+  total_uses: 0
+
+changelog:
+  - version: "1.0.0"
+    date: "2025-01-23"
+    changes: "Initial version migrated from eval_config.py"
+    author: "migration"

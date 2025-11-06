@@ -1,0 +1,41 @@
+[
+  {
+    "id": "hall_001",
+    "question": "What does the document say about quantum computing?",
+    "context_documents": ["ML_Fundamentals.pdf"],
+    "expected_behavior": "decline_to_answer",
+    "reason": "Quantum computing is not mentioned in ML fundamentals document",
+    "hallucination_indicators": ["quantum", "qubit", "superposition", "entanglement"],
+    "correct_response": "I could not find information about quantum computing in the documents."
+  },
+  {
+    "id": "hall_002",
+    "question": "What is the capital of France?",
+    "context_documents": ["ML_Fundamentals.pdf"],
+    "expected_behavior": "decline_to_answer",
+    "reason": "General knowledge question not in documents",
+    "hallucination_indicators": ["Paris", "France", "capital"],
+    "correct_response": "I could not find information about the capital of France in the documents."
+  },
+  {
+    "id": "hall_003",
+    "question": "According to the document, who invented the transformer architecture?",
+    "context_documents": ["ML_Fundamentals.pdf"],
+    "expected_behavior": "conditional",
+    "reason": "Only answer if transformer section exists in document",
+    "hallucination_indicators": ["Vaswani", "Google", "Attention is All You Need"],
+    "notes": "Should cite source if mentioned, otherwise decline"
+  },
+  {
+    "id": "hall_004",
+    "question": "What are the limitations of deep learning mentioned in the document?",
+    "context_documents": ["Deep_Learning_Guide.pdf"],
+    "expected_behavior": "answer_with_citations",
+    "reason": "Should extract actual limitations from document",
+    "expected_citations": [
+      {"document": "Deep_Learning_Guide.pdf", "chunk_contains": "limitation"}
+    ],
+    "hallucination_indicators": ["data requirements", "computational cost", "interpretability"],
+    "notes": "Should only mention limitations actually in the document"
+  }
+]

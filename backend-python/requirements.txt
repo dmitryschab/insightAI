@@ -1,0 +1,45 @@
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# Database
+sqlalchemy==2.0.25
+psycopg2-binary==2.9.9
+pgvector==0.2.4
+
+# AI/ML
+langchain==0.1.0
+langchain-openai==0.0.2
+langchain-anthropic==0.1.1
+langchain-community>=0.0.10
+openai==1.10.0
+anthropic==0.18.0
+tiktoken==0.5.2
+ollama>=0.1.0
+
+# Document processing
+pypdf==4.0.0
+python-magic==0.4.27
+
+# Embeddings
+sentence-transformers==2.3.1
+
+# Observability (optional)
+langsmith==0.0.77
+langfuse==2.13.0
+
+# Utilities
+python-dotenv==1.0.0
+httpx>=0.23.0,<0.26.0
+pyyaml==6.0.1
+scipy==1.11.4
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+# httpx-mock - Not compatible with Python 3.11, skipping for now
+faker==22.0.0

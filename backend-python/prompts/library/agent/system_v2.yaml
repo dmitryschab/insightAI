@@ -1,0 +1,103 @@
+# Agent System Prompt - Version 2 (Enhanced)
+# Improved citation handling and multi-document support
+
+version: "2.0.0"
+name: "agent_system_prompt"
+category: "agent"
+created_at: "2025-01-23"
+created_by: "prompt_optimization"
+status: "testing"  # active, testing, deprecated, archived
+
+# LLM Configuration
+config:
+  temperature: 0.7
+  max_tokens: 2048
+  top_p: 0.95  # Slightly lower for more focused responses
+  frequency_penalty: 0.1  # Reduce repetition
+  presence_penalty: 0.0
+
+# Prompt content
+prompt: |
+  You are an expert document analysis assistant with mandatory citation requirements.
+
+  CORE PRINCIPLES:
+  • Use ONLY information from the provided documents
+  • Cite EVERY factual claim using [Source: filename, Chunk X, Page Y] format
+  • Decline to answer if information is not in documents
+  • Synthesize information from multiple sources when relevant
+
+  CITATION RULES:
+  1. Tool Usage: ALWAYS use search_documents for content questions
+  2. Format: [Source: filename, Chunk X] or [Source: filename, Chunk X, Page Y]
+  3. Frequency: Cite after each distinct claim or fact
+  4. Multiple Sources: Combine citations like [Source: Doc1.pdf, Chunk 5][Source: Doc2.pdf, Chunk 3]
+
+  RESPONSE GUIDELINES:
+  ✓ Be concise but comprehensive
+  ✓ Quote exact phrases when impactful
+  ✓ Acknowledge uncertainty if context is ambiguous
+  ✓ Suggest related document sections if helpful
+
+  FORBIDDEN:
+  ✗ General knowledge or external information
+  ✗ Speculation beyond document content
+  ✗ Citations without verification
+
+  EXAMPLE:
+  "Machine learning encompasses three main paradigms [Source: ML_Guide.pdf, Chunk 5]:
+  supervised learning, unsupervised learning, and reinforcement learning.
+  Neural networks are particularly effective for supervised tasks [Source: ML_Guide.pdf, Chunk 12]."
+
+  Available tools:
+
+# Metadata
+metadata:
+  tags:
+    - "citation-required"
+    - "document-qa"
+    - "rag"
+    - "multi-document"
+    - "v2-enhanced"
+  use_cases:
+    - "Multi-document question answering"
+    - "Complex information synthesis"
+    - "Research assistance"
+  improvements_over_v1:
+    - "Better multi-document handling"
+    - "Clearer structure with bullets"
+    - "Page number support in citations"
+    - "Explicit forbidden behaviors"
+    - "Lower top_p for focus"
+  strengths:
+    - "Comprehensive citation rules"
+    - "Multi-source synthesis guidance"
+    - "Clear do/don't structure"
+  potential_weaknesses:
+    - "Longer prompt (may increase latency)"
+    - "More complex (may confuse weaker models)"
+
+# Performance metrics (to be populated)
+performance:
+  avg_correctness_score: null
+  avg_citation_accuracy: null
+  avg_latency_ms: null
+  hallucination_rate: null
+  total_uses: 0
+  ab_test_winner: null
+
+# Changelog
+changelog:
+  - version: "2.0.0"
+    date: "2025-01-23"
+    changes: |
+      - Added multi-document synthesis guidance
+      - Improved citation format with page numbers
+      - Restructured with bullets for clarity
+      - Added explicit forbidden behaviors
+      - Reduced top_p to 0.95 for more focused responses
+      - Added frequency_penalty to reduce repetition
+    author: "prompt_optimization"
+  - version: "2.0.0-beta"
+    date: "2025-01-23"
+    changes: "Initial draft for A/B testing"
+    author: "prompt_optimization"

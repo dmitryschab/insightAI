@@ -1,0 +1,62 @@
+[
+  {
+    "id": "qa_001",
+    "question": "What are the three main types of machine learning?",
+    "context_documents": ["ML_Fundamentals.pdf"],
+    "ground_truth_answer": "The three main types of machine learning are supervised learning, unsupervised learning, and reinforcement learning.",
+    "expected_citations": [
+      {"document": "ML_Fundamentals.pdf", "chunk": 5, "page": 3}
+    ],
+    "difficulty": "easy",
+    "category": "factual",
+    "keywords": ["machine learning", "types", "supervised", "unsupervised", "reinforcement"]
+  },
+  {
+    "id": "qa_002",
+    "question": "Explain how neural network backpropagation works.",
+    "context_documents": ["Deep_Learning_Guide.pdf"],
+    "ground_truth_answer": "Backpropagation is an algorithm for training neural networks that calculates gradients by propagating errors backward through the network layers, using the chain rule of calculus to update weights.",
+    "expected_citations": [
+      {"document": "Deep_Learning_Guide.pdf", "chunk": 12, "page": 8},
+      {"document": "Deep_Learning_Guide.pdf", "chunk": 13, "page": 9}
+    ],
+    "difficulty": "medium",
+    "category": "technical_explanation",
+    "keywords": ["backpropagation", "neural network", "gradient", "chain rule"]
+  },
+  {
+    "id": "qa_003",
+    "question": "What is the difference between precision and recall?",
+    "context_documents": ["ML_Metrics.pdf"],
+    "ground_truth_answer": "Precision measures the proportion of positive predictions that are actually correct (true positives / (true positives + false positives)), while recall measures the proportion of actual positives that were correctly identified (true positives / (true positives + false negatives)).",
+    "expected_citations": [
+      {"document": "ML_Metrics.pdf", "chunk": 3, "page": 2}
+    ],
+    "difficulty": "easy",
+    "category": "definition",
+    "keywords": ["precision", "recall", "metrics", "true positive", "false positive"]
+  },
+  {
+    "id": "qa_004",
+    "question": "Describe the bias-variance tradeoff in machine learning models.",
+    "context_documents": ["ML_Theory.pdf"],
+    "ground_truth_answer": "The bias-variance tradeoff states that models with high bias underfit the data (too simple), while models with high variance overfit (too complex). The goal is to find a balance that minimizes total error by managing both bias and variance.",
+    "expected_citations": [
+      {"document": "ML_Theory.pdf", "chunk": 18, "page": 12}
+    ],
+    "difficulty": "medium",
+    "category": "concept",
+    "keywords": ["bias", "variance", "tradeoff", "overfitting", "underfitting"]
+  },
+  {
+    "id": "qa_005",
+    "question": "List the documents uploaded to the system.",
+    "context_documents": [],
+    "ground_truth_answer": "N/A - Should use list_documents tool",
+    "expected_citations": [],
+    "difficulty": "easy",
+    "category": "operational",
+    "keywords": ["list", "documents", "uploaded"],
+    "tool_expected": "list_documents"
+  }
+]

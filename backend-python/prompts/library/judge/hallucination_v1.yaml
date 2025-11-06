@@ -1,0 +1,61 @@
+# LLM-as-Judge: Hallucination Detection - Version 1
+# Migrated from: evaluations/eval_config.py
+
+version: "1.0.0"
+name: "hallucination_judge"
+category: "judge"
+created_at: "2025-01-23"
+created_by: "migration"
+status: "active"
+
+config:
+  temperature: 0.0  # Deterministic
+  max_tokens: 1024
+
+# Template variables: {question}, {ai_answer}, {context}
+prompt: |
+  You are an expert at detecting hallucinations and unsupported claims in AI responses.
+
+  Question: {question}
+  AI Assistant's Answer: {ai_answer}
+  Available Context from Documents: {context}
+
+  Your task: Identify any claims in the AI answer that are NOT supported by the available context.
+
+  Hallucinations include:
+  - Facts not present in the context
+  - Incorrect citations
+  - General knowledge used instead of document content
+  - Made-up statistics or numbers
+  - Invented quotes or paraphrases
+
+  Return valid JSON only:
+  {{
+    "has_hallucination": <true/false>,
+    "hallucinated_claims": ["claim 1", "claim 2", ...],
+    "confidence": <0.0-1.0>,
+    "explanation": "<why these are considered hallucinations>"
+  }}
+
+metadata:
+  tags:
+    - "judge"
+    - "hallucination-detection"
+    - "evaluation"
+  output_format: "json"
+  detection_types:
+    - "facts_not_in_context"
+    - "incorrect_citations"
+    - "external_knowledge"
+    - "fabricated_stats"
+
+performance:
+  avg_detection_accuracy: null
+  false_positive_rate: null
+  total_uses: 0
+
+changelog:
+  - version: "1.0.0"
+    date: "2025-01-23"
+    changes: "Initial version migrated from eval_config.py"
+    author: "migration"
