@@ -23,6 +23,8 @@ class AgentChatResponse(BaseModel):
     steps: List[Dict[str, Any]]
     tools_used: List[str]
     limit_warning: Optional[str] = None
+    has_citations: bool = True
+    citation_warning: Optional[str] = None
 
 
 @router.post("/agent/chat", response_model=AgentChatResponse)
@@ -56,7 +58,9 @@ async def agent_chat(
             answer=result["answer"],
             steps=result["steps"],
             tools_used=result["tools_used"],
-            limit_warning=result.get("limit_warning")
+            limit_warning=result.get("limit_warning"),
+            has_citations=result.get("has_citations", True),
+            citation_warning=result.get("citation_warning")
         )
 
     except Exception as e:

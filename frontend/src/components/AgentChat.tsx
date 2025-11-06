@@ -75,29 +75,55 @@ const AgentChat: React.FC = () => {
     console.log('Citation clicked:', { filename, chunkNum, pageNum, docId });
     console.log('Available documents:', documents.map(d => ({ id: d.id, fileName: d.fileName })));
 
-    // Try to find document by ID first, then by filename
-    let doc = documents.find((d) => d.id === docId);
+    let doc = null;
+    let matchStrategy = '';
 
-    if (!doc && filename && filename !== 'Unknown') {
-      // Try exact match first
-      doc = documents.find((d) => d.fileName === filename);
-
-      // If not found, try case-insensitive match
-      if (!doc) {
-        doc = documents.find((d) => d.fileName.toLowerCase() === filename.toLowerCase());
+    // Strategy 1: Try to find document by ID first (most reliable)
+    if (docId) {
+      doc = documents.find((d) => d.id === docId);
+      if (doc) {
+        matchStrategy = 'document ID';
+        console.log('✓ Document matched by ID:', docId);
+      } else {
+        console.warn('⚠️ Document ID in citation not found:', docId);
       }
+    }
 
-      // If still not found, try partial match
-      if (!doc) {
-        doc = documents.find((d) =>
-          d.fileName.toLowerCase().includes(filename.toLowerCase()) ||
-          filename.toLowerCase().includes(d.fileName.toLowerCase())
-        );
+    // Strategy 2: Try exact filename match (case-sensitive)
+    if (!doc && filename && filename !== 'Unknown') {
+      doc = documents.find((d) => d.fileName === filename);
+      if (doc) {
+        matchStrategy = 'exact filename match';
+        console.log('✓ Document matched by exact filename:', filename);
+      }
+    }
+
+    // Strategy 3: Try case-insensitive match
+    if (!doc && filename && filename !== 'Unknown') {
+      doc = documents.find((d) => d.fileName.toLowerCase() === filename.toLowerCase());
+      if (doc) {
+        matchStrategy = 'case-insensitive filename match';
+        console.warn('⚠️ Document matched by case-insensitive filename:', filename);
+      }
+    }
+
+    // Strategy 4: Try partial match (more lenient, use with caution)
+    if (!doc && filename && filename !== 'Unknown') {
+      // Only match if the filename appears to be a substring in a reasonable way
+      const nameWithoutExt = filename.split('.')[0].toLowerCase();
+      doc = documents.find((d) => {
+        const docNameWithoutExt = d.fileName.split('.')[0].toLowerCase();
+        return docNameWithoutExt === nameWithoutExt ||
+               (d.fileName.toLowerCase().includes(filename.toLowerCase()) && filename.length > 3);
+      });
+      if (doc) {
+        matchStrategy = 'partial filename match';
+        console.warn('⚠️ Document matched by partial filename (fallback):', filename);
       }
     }
 
     if (doc) {
-      console.log('Document found:', doc);
+      console.log(`✓ Document found via ${matchStrategy}:`, doc);
       setCurrentPDF({
         documentId: doc.id,
         filename: doc.fileName,
@@ -105,8 +131,8 @@ const AgentChat: React.FC = () => {
       });
       setPdfViewerOpen(true);
     } else {
-      console.error('Document not found');
-      alert(`Document "${filename}" not found. It may have been deleted. Check browser console for details.`);
+      console.error('✗ Document not found. Citation references:', { filename, docId, availableDocs: documents.length });
+      alert(`Document "${filename}" not found. It may have been deleted.\n\nTip: Make sure the document is uploaded and processed. Check browser console for debugging details.`);
     }
   };
 
@@ -250,12 +276,19 @@ const AgentChat: React.FC = () => {
         content: response.answer,
       };
       setChatHistory([...updatedHistory, assistantMessage]);
+
+      // Display limit warning if present
       if ((response as any).limitWarning) {
         console.warn('Agent limit warning:', (response as any).limitWarning);
-        // Optionally, surface a lightweight toast-like hint via alert for now
-        // In real UI, replace with a proper toast component
         // eslint-disable-next-line no-alert
         alert('Note: The agent hit its step/time limits. Try a narrower question or ask to search all documents.');
+      }
+
+      // Display citation warning if present
+      if ((response as any).citationWarning) {
+        console.warn('Citation warning:', (response as any).citationWarning);
+        // eslint-disable-next-line no-alert
+        alert((response as any).citationWarning);
       }
     } catch (error) {
       console.error('Agent chat error:', error);

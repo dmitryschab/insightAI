@@ -53,6 +53,8 @@ export interface AgentChatResponse {
   functionsUsed?: string[];
   model?: string;
   limitWarning?: string;
+  hasCitations?: boolean;
+  citationWarning?: string;
 }
 
 export interface ChatMessage {
