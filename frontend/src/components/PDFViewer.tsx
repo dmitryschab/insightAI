@@ -29,6 +29,9 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
 
   const pdfUrl = `http://localhost:5000/api/documents/${documentId}/view`;
 
+  console.log('===== PDF VIEWER RENDERED =====');
+  console.log('Props:', { documentId, filename, pageNumber });
+
   // Fetch PDF as blob/arraybuffer to avoid URL loading issues
   React.useEffect(() => {
     const fetchPDF = async () => {
@@ -134,6 +137,8 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  console.log('PDF Viewer rendering with:', { pdfData: !!pdfData, loading, error, numPages, currentPage });
+
   return (
     <div className="pdf-viewer-overlay" onClick={onClose}>
       <div className="pdf-viewer-modal" onClick={(e) => e.stopPropagation()}>
@@ -147,7 +152,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
               </span>
             )}
           </div>
-          <button className="close-button" onClick={onClose}>
+          <button className="close-button" onClick={onClose} title="Close (ESC)">
             ✕
           </button>
         </div>
@@ -162,13 +167,17 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
 
           {error && (
             <div className="pdf-error">
-              <p>{error}</p>
+              <h3 style={{ color: '#d32f2f', marginBottom: '1rem' }}>Unable to display PDF</h3>
+              <p style={{ marginBottom: '1rem' }}>{error}</p>
+              <p style={{ fontSize: '0.9rem', color: '#666', marginBottom: '1rem' }}>
+                This might be a temporary issue. Try downloading the PDF or refreshing the page.
+              </p>
               <a
                 href={`http://localhost:5000/api/documents/${documentId}/download`}
                 download={filename}
                 className="download-link"
               >
-                Download PDF instead
+                📥 Download PDF instead
               </a>
             </div>
           )}

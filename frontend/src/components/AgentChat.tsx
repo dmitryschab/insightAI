@@ -70,10 +70,15 @@ const AgentChat: React.FC = () => {
     try { localStorage.setItem('agent_selected_framework', selectedAgent); } catch {}
   }, [selectedAgent]);
 
-  // Handle citation click
-  const handleCitationClick = (filename: string, chunkNum: string, pageNum?: string, docId?: string) => {
+  // Handle citation click - using useCallback to prevent stale closures
+  const handleCitationClick = React.useCallback((filename: string, chunkNum: string, pageNum?: string, docId?: string) => {
+    console.log('===== CITATION CLICK =====');
     console.log('Citation clicked:', { filename, chunkNum, pageNum, docId });
     console.log('Available documents:', documents.map(d => ({ id: d.id, fileName: d.fileName })));
+
+    // Immediate visual feedback
+    const body = document.body;
+    body.style.cursor = 'wait';
 
     // Try to find document by ID first, then by filename
     let doc = documents.find((d) => d.id === docId);
@@ -81,10 +86,12 @@ const AgentChat: React.FC = () => {
     if (!doc && filename && filename !== 'Unknown') {
       // Try exact match first
       doc = documents.find((d) => d.fileName === filename);
+      console.log('Exact filename match:', doc ? 'found' : 'not found');
 
       // If not found, try case-insensitive match
       if (!doc) {
         doc = documents.find((d) => d.fileName.toLowerCase() === filename.toLowerCase());
+        console.log('Case-insensitive match:', doc ? 'found' : 'not found');
       }
 
       // If still not found, try partial match
@@ -93,22 +100,33 @@ const AgentChat: React.FC = () => {
           d.fileName.toLowerCase().includes(filename.toLowerCase()) ||
           filename.toLowerCase().includes(d.fileName.toLowerCase())
         );
+        console.log('Partial match:', doc ? 'found' : 'not found');
       }
     }
 
     if (doc) {
       console.log('Document found:', doc);
+      console.log('Opening PDF viewer with page:', pageNum ? parseInt(pageNum) : 'undefined');
       setCurrentPDF({
         documentId: doc.id,
         filename: doc.fileName,
         pageNumber: pageNum ? parseInt(pageNum) : undefined,
       });
       setPdfViewerOpen(true);
+      console.log('PDF viewer state updated');
+
+      // Restore cursor
+      setTimeout(() => {
+        body.style.cursor = '';
+      }, 300);
     } else {
-      console.error('Document not found');
+      console.error('===== DOCUMENT NOT FOUND =====');
+      console.error('Searched for:', { filename, docId });
+      console.error('Available documents:', documents);
+      body.style.cursor = '';
       alert(`Document "${filename}" not found. It may have been deleted. Check browser console for details.`);
     }
-  };
+  }, [documents]);
 
   // Format message to highlight citations and make them clickable
   const formatMessageWithCitations = (text: string): string => {
@@ -205,11 +223,13 @@ const AgentChat: React.FC = () => {
 
   // Make citation click handler globally accessible
   React.useEffect(() => {
+    console.log('Attaching handleCitationClick to window');
     (window as any).handleCitationClick = handleCitationClick;
     return () => {
+      console.log('Detaching handleCitationClick from window');
       delete (window as any).handleCitationClick;
     };
-  }, [documents]);
+  }, [handleCitationClick]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
