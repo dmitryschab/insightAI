@@ -110,34 +110,34 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     setLoading(false);
   }
 
-  // Configure options for PDF.js
-  const options = {
+  // Configure options for PDF.js - memoized to prevent unnecessary re-renders
+  const options = React.useMemo(() => ({
     cMapUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/cmaps/`,
     cMapPacked: true,
     standardFontDataUrl: `https://unpkg.com/pdfjs-dist@${pdfjs.version}/standard_fonts/`,
-  };
+  }), []);
 
-  const goToPrevPage = () => {
+  const goToPrevPage = React.useCallback(() => {
     setCurrentPage((prev) => Math.max(prev - 1, 1));
-  };
+  }, []);
 
-  const goToNextPage = () => {
+  const goToNextPage = React.useCallback(() => {
     setCurrentPage((prev) => Math.min(prev + 1, numPages || prev));
-  };
+  }, [numPages]);
 
-  const zoomIn = () => {
+  const zoomIn = React.useCallback(() => {
     setScale((prev) => Math.min(prev + 0.2, 2.0));
-  };
+  }, []);
 
-  const zoomOut = () => {
+  const zoomOut = React.useCallback(() => {
     setScale((prev) => Math.max(prev - 0.2, 0.5));
-  };
+  }, []);
 
-  const goToPage = (pageNum: number) => {
-    if (pageNum >= 1 && pageNum <= (numPages || currentPage)) {
+  const goToPage = React.useCallback((pageNum: number) => {
+    if (pageNum >= 1 && pageNum <= (numPages || 1)) {
       setCurrentPage(pageNum);
     }
-  };
+  }, [numPages]);
 
   // Handle keyboard navigation (ESC, arrows) and page input focus
   React.useEffect(() => {
@@ -159,7 +159,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, currentPage, numPages]);
+  }, [onClose, goToNextPage, goToPrevPage]);
 
   return (
     <div className="pdf-viewer-overlay" onClick={onClose}>
