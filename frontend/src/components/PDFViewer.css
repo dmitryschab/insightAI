@@ -224,10 +224,29 @@
   cursor: not-allowed;
 }
 
+.page-input {
+  width: 60px;
+  padding: 0.4rem 0.5rem;
+  border: 2px solid #667eea;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #333;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.page-input:focus {
+  outline: none;
+  background: #f0f4ff;
+  border-color: #764ba2;
+  box-shadow: 0 0 8px rgba(102, 126, 234, 0.2);
+}
+
 .page-info {
   font-weight: 600;
   color: #333;
-  min-width: 60px;
+  min-width: 40px;
   text-align: center;
 }
 

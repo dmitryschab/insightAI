@@ -133,7 +133,13 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     setScale((prev) => Math.max(prev - 0.2, 0.5));
   };
 
-  // Handle ESC key to close
+  const goToPage = (pageNum: number) => {
+    if (pageNum >= 1 && pageNum <= (numPages || currentPage)) {
+      setCurrentPage(pageNum);
+    }
+  };
+
+  // Handle ESC key to close and wheel navigation
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -143,6 +149,19 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
+
+  // Handle mouse wheel for page navigation
+  const handleWheel = (e: React.WheelEvent) => {
+    // Only navigate if not scrolling text (if scrollbar exists)
+    if (e.deltaY > 0) {
+      // Scroll down = next page
+      goToNextPage();
+    } else if (e.deltaY < 0) {
+      // Scroll up = previous page
+      goToPrevPage();
+    }
+    e.preventDefault();
+  };
 
   return (
     <div className="pdf-viewer-overlay" onClick={onClose}>
@@ -184,7 +203,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
           )}
 
           {!error && blobUrl && (
-            <div className="pdf-document-container">
+            <div className="pdf-document-container" onWheel={handleWheel}>
               <Document
                 file={blobUrl}
                 options={options}
@@ -213,8 +232,17 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
             >
               ◄
             </button>
+            <input
+              type="number"
+              min="1"
+              max={numPages || 1}
+              value={currentPage}
+              onChange={(e) => goToPage(parseInt(e.target.value) || 1)}
+              className="page-input"
+              title="Jump to page"
+            />
             <span className="page-info">
-              {currentPage} / {numPages || '?'}
+              / {numPages || '?'}
             </span>
             <button
               onClick={goToNextPage}
