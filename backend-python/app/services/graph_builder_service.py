@@ -19,6 +19,7 @@ except ImportError:
     logging.warning("python-louvain not available. Install with: pip install python-louvain")
 
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.config import settings
 
@@ -87,7 +88,7 @@ class GraphBuilderService:
                 query += " AND r.document_id = :document_id"
                 params["document_id"] = document_id
 
-            result = self.db.execute(query, params)
+            result = self.db.execute(text(query), params)
             relationships = result.fetchall()
 
             # Create graph
