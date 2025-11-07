@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import logging
 
 from app.database import engine, Base
-from app.routers import documents, embeddings, search, agent
+from app.routers import documents, embeddings, search, agent, entities
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -43,6 +43,7 @@ app.include_router(documents.router, prefix="/api", tags=["documents"])
 app.include_router(embeddings.router, prefix="/api", tags=["embeddings"])
 app.include_router(search.router, prefix="/api", tags=["search"])
 app.include_router(agent.router, prefix="/api", tags=["agent"])
+app.include_router(entities.router, prefix="/api", tags=["entities", "graph"])
 
 
 @app.get("/")

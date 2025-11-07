@@ -34,6 +34,23 @@ class Settings(BaseSettings):
     # Vector search
     top_k_results: int = 5
 
+    # Graph RAG Settings
+    enable_graph_rag: bool = True
+    enable_entity_extraction: bool = True
+    spacy_model: str = "en_core_web_lg"
+    use_llm_entity_fallback: bool = True
+    entity_similarity_threshold: float = 0.85
+
+    # Hybrid retrieval weights (should sum to ~1.0)
+    hybrid_vector_weight: float = 0.5
+    hybrid_graph_weight: float = 0.3
+    hybrid_keyword_weight: float = 0.2
+
+    # Graph construction settings
+    min_relationship_confidence: float = 0.6
+    max_graph_traversal_depth: int = 3
+    community_detection_algorithm: str = "louvain"  # or "leiden", "label_propagation"
+
     class Config:
         env_file = ".env"
         case_sensitive = False

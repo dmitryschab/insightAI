@@ -411,6 +411,192 @@ Only extract entities that clearly fit the categories above. Be precise."""
 
         return None
 
+    def store_entities(
+        self,
+        entities: List[Entity],
+        chunk_id: str,
+        document_id: str
+    ) -> List[UUID]:
+        """
+        Store extracted entities in the database.
+
+        Args:
+            entities: List of entities to store
+            chunk_id: Associated chunk ID
+            document_id: Associated document ID
+
+        Returns:
+            List of entity IDs that were stored
+        """
+        stored_ids = []
+
+        try:
+            for entity in entities:
+                # Check if similar entity already exists (entity linking)
+                canonical_id = self._find_canonical_entity(
+                    entity_text=entity.text,
+                    entity_type=entity.type,
+                    document_id=document_id
+                )
+
+                # Insert entity
+                query = """
+                    INSERT INTO document_entities (
+                        entity_text, entity_type, document_id, chunk_id,
+                        start_position, end_position, confidence,
+                        canonical_entity_id, metadata
+                    ) VALUES (
+                        :entity_text, :entity_type, :document_id, :chunk_id,
+                        :start_pos, :end_pos, :confidence,
+                        :canonical_id, :metadata
+                    ) RETURNING id
+                """
+
+                result = self.db.execute(
+                    query,
+                    {
+                        "entity_text": entity.text,
+                        "entity_type": entity.type,
+                        "document_id": document_id,
+                        "chunk_id": chunk_id,
+                        "start_pos": entity.start_pos,
+                        "end_pos": entity.end_pos,
+                        "confidence": entity.confidence,
+                        "canonical_id": canonical_id,
+                        "metadata": entity.metadata
+                    }
+                )
+
+                entity_id = result.fetchone()[0]
+                stored_ids.append(entity_id)
+
+                logger.debug(f"Stored entity: {entity.text} ({entity.type}) with ID {entity_id}")
+
+            self.db.commit()
+            logger.info(f"Stored {len(stored_ids)} entities for chunk {chunk_id}")
+
+        except Exception as e:
+            self.db.rollback()
+            logger.error(f"Failed to store entities: {e}")
+            raise
+
+        return stored_ids
+
+    def _find_canonical_entity(
+        self,
+        entity_text: str,
+        entity_type: str,
+        document_id: str,
+        threshold: float = 0.85
+    ) -> Optional[UUID]:
+        """
+        Find canonical entity ID for deduplication.
+
+        Args:
+            entity_text: Entity text to search for
+            entity_type: Entity type
+            document_id: Current document ID
+            threshold: Similarity threshold
+
+        Returns:
+            Canonical entity ID if found, None otherwise
+        """
+        try:
+            # Query existing entities of the same type in this document
+            query = """
+                SELECT id, entity_text, canonical_entity_id
+                FROM document_entities
+                WHERE entity_type = :entity_type
+                AND document_id = :document_id
+                ORDER BY created_at DESC
+                LIMIT 100
+            """
+
+            result = self.db.execute(
+                query,
+                {"entity_type": entity_type, "document_id": document_id}
+            )
+
+            existing = result.fetchall()
+
+            # Find best fuzzy match
+            best_match_id = None
+            best_score = 0.0
+
+            for row in existing:
+                existing_id, existing_text, existing_canonical = row
+
+                # Use fuzzy matching
+                score = fuzz.ratio(entity_text.lower(), existing_text.lower()) / 100.0
+
+                if score >= threshold and score > best_score:
+                    best_score = score
+                    # Use canonical ID if it exists, otherwise use the entity's own ID
+                    best_match_id = existing_canonical if existing_canonical else existing_id
+
+            return best_match_id
+
+        except Exception as e:
+            logger.error(f"Error finding canonical entity: {e}")
+            return None
+
+    def get_entities_by_document(
+        self,
+        document_id: str,
+        entity_types: Optional[List[str]] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Retrieve all entities for a document.
+
+        Args:
+            document_id: Document ID
+            entity_types: Optional filter for entity types
+
+        Returns:
+            List of entity dictionaries
+        """
+        try:
+            query = """
+                SELECT
+                    id, entity_text, entity_type, chunk_id,
+                    start_position, end_position, confidence,
+                    canonical_entity_id, metadata, created_at
+                FROM document_entities
+                WHERE document_id = :document_id
+            """
+
+            params = {"document_id": document_id}
+
+            if entity_types:
+                query += " AND entity_type = ANY(:entity_types)"
+                params["entity_types"] = entity_types
+
+            query += " ORDER BY created_at DESC"
+
+            result = self.db.execute(query, params)
+            rows = result.fetchall()
+
+            entities = []
+            for row in rows:
+                entities.append({
+                    "id": str(row[0]),
+                    "entity_text": row[1],
+                    "entity_type": row[2],
+                    "chunk_id": str(row[3]) if row[3] else None,
+                    "start_position": row[4],
+                    "end_position": row[5],
+                    "confidence": row[6],
+                    "canonical_entity_id": str(row[7]) if row[7] else None,
+                    "metadata": row[8],
+                    "created_at": row[9].isoformat() if row[9] else None
+                })
+
+            return entities
+
+        except Exception as e:
+            logger.error(f"Error retrieving entities: {e}")
+            return []
+
     def get_entity_statistics(self, document_id: Optional[str] = None) -> Dict[str, Any]:
         """
         Get entity extraction statistics.
@@ -421,11 +607,111 @@ Only extract entities that clearly fit the categories above. Be precise."""
         Returns:
             Dictionary with statistics
         """
-        # This would query the database for statistics
-        # Placeholder for now
-        return {
-            "total_entities": 0,
-            "entity_types": {},
-            "avg_confidence": 0.0,
-            "extraction_methods": {}
-        }
+        try:
+            if document_id:
+                # Statistics for specific document
+                query = """
+                    SELECT
+                        COUNT(*) as total_entities,
+                        COUNT(DISTINCT entity_type) as unique_types,
+                        AVG(confidence) as avg_confidence,
+                        jsonb_object_agg(
+                            entity_type,
+                            type_count
+                        ) as entity_types
+                    FROM (
+                        SELECT
+                            entity_type,
+                            confidence,
+                            COUNT(*) OVER (PARTITION BY entity_type) as type_count
+                        FROM document_entities
+                        WHERE document_id = :document_id
+                    ) subquery
+                    GROUP BY entity_type, type_count, confidence
+                """
+                result = self.db.execute(query, {"document_id": document_id})
+            else:
+                # Global statistics
+                query = """
+                    SELECT
+                        COUNT(*) as total_entities,
+                        COUNT(DISTINCT entity_type) as unique_types,
+                        AVG(confidence) as avg_confidence,
+                        jsonb_object_agg(
+                            entity_type,
+                            type_count
+                        ) as entity_types
+                    FROM (
+                        SELECT
+                            entity_type,
+                            confidence,
+                            COUNT(*) OVER (PARTITION BY entity_type) as type_count
+                        FROM document_entities
+                    ) subquery
+                    GROUP BY entity_type, type_count, confidence
+                """
+                result = self.db.execute(query)
+
+            row = result.fetchone()
+
+            if row:
+                return {
+                    "total_entities": row[0] or 0,
+                    "unique_types": row[1] or 0,
+                    "avg_confidence": float(row[2]) if row[2] else 0.0,
+                    "entity_types": row[3] or {}
+                }
+
+            return {
+                "total_entities": 0,
+                "unique_types": 0,
+                "avg_confidence": 0.0,
+                "entity_types": {}
+            }
+
+        except Exception as e:
+            logger.error(f"Error getting entity statistics: {e}")
+            return {
+                "total_entities": 0,
+                "unique_types": 0,
+                "avg_confidence": 0.0,
+                "entity_types": {}
+            }
+
+    def extract_and_store(
+        self,
+        text: str,
+        chunk_id: str,
+        document_id: str,
+        use_llm_fallback: bool = True
+    ) -> List[UUID]:
+        """
+        Extract entities from text and store them in the database.
+
+        Convenience method combining extraction and storage.
+
+        Args:
+            text: Text to extract entities from
+            chunk_id: Associated chunk ID
+            document_id: Associated document ID
+            use_llm_fallback: Use Claude Sonnet for additional entities
+
+        Returns:
+            List of stored entity IDs
+        """
+        # Extract entities
+        entities = self.extract_entities(
+            text=text,
+            chunk_id=chunk_id,
+            document_id=document_id,
+            use_llm_fallback=use_llm_fallback
+        )
+
+        # Store in database
+        entity_ids = self.store_entities(
+            entities=entities,
+            chunk_id=chunk_id,
+            document_id=document_id
+        )
+
+        return entity_ids

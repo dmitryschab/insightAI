@@ -12,9 +12,13 @@ from langchain.memory import ConversationBufferMemory
 from langchain.schema import SystemMessage, HumanMessage, AIMessage
 from langsmith import traceable
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.database import DocumentEmbedding, Document as DBDocument
 from app.services.embedding_service import EmbeddingService
+from app.services.hybrid_retrieval_service import HybridRetrievalService
+from app.services.graph_builder_service import GraphBuilderService
+from app.services.entity_extraction_service import EntityExtractionService
 from app.services.observability_service import observability
 from app.config import settings
 
@@ -28,6 +32,17 @@ class AgentService:
         self.db = db
         self.provider = provider
         self.embedding_service = EmbeddingService(provider=provider)
+
+        # Initialize Graph RAG services if enabled
+        if settings.enable_graph_rag:
+            self.hybrid_retrieval = HybridRetrievalService(db, self.embedding_service)
+            self.graph_builder = GraphBuilderService(db)
+            self.entity_service = EntityExtractionService(db)
+            logger.info("Graph RAG services initialized")
+        else:
+            self.hybrid_retrieval = None
+            self.graph_builder = None
+            self.entity_service = None
 
         # Initialize LLM
         self.llm = ChatOllama(
@@ -196,6 +211,174 @@ class AgentService:
             """Get the current date and time."""
             return f"Current date and time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
 
+        def hybrid_search(query: str) -> str:
+            """
+            Advanced search using hybrid retrieval (vector + graph + keyword).
+            More powerful than regular search for complex queries.
+            """
+            if not settings.enable_graph_rag or self.hybrid_retrieval is None:
+                return "Hybrid search is not enabled. Using regular search instead."
+
+            try:
+                results = self.hybrid_retrieval.hybrid_search(
+                    query=query,
+                    top_k=5,
+                    use_vector=True,
+                    use_graph=True,
+                    use_keyword=True
+                )
+
+                if not results:
+                    return "No relevant information found using hybrid search."
+
+                output = ["HYBRID SEARCH RESULTS (Vector + Graph + Keyword):\n"]
+                for idx, result in enumerate(results, 1):
+                    doc = self.db.query(DBDocument).filter(
+                        DBDocument.Id == result['document_id']
+                    ).first()
+                    filename = doc.FileName if doc else 'Unknown'
+
+                    output.append(
+                        f"[RESULT {idx}] Source: {filename}\n"
+                        f"Combined Score: {result['scores']['combined']:.2f} "
+                        f"(Vector: {result['scores']['vector']:.2f}, "
+                        f"Graph: {result['scores']['graph']:.2f}, "
+                        f"Keyword: {result['scores']['keyword']:.2f})\n"
+                        f"Content: {result['content']}\n"
+                        f"[CITE AS: [Source: {filename}]]\n"
+                    )
+
+                return "\n---\n".join(output)
+            except Exception as e:
+                logger.error(f"Error in hybrid_search tool: {e}")
+                return f"Error performing hybrid search: {str(e)}"
+
+        def find_related_entities(entity_name: str) -> str:
+            """Find entities related to a given entity through the knowledge graph."""
+            if not settings.enable_graph_rag or self.graph_builder is None:
+                return "Graph features are not enabled."
+
+            try:
+                # Find entity by name
+                query = """
+                    SELECT id, entity_text, entity_type
+                    FROM document_entities
+                    WHERE LOWER(entity_text) LIKE LOWER(:entity_name)
+                    LIMIT 1
+                """
+                result = self.db.execute(
+                    text(query),
+                    {"entity_name": f"%{entity_name}%"}
+                )
+                entity = result.fetchone()
+
+                if not entity:
+                    return f"Entity '{entity_name}' not found in knowledge graph."
+
+                entity_id = str(entity[0])
+
+                # Find neighbors in graph
+                self.graph_builder.build_graph()
+                neighbors = self.graph_builder.find_neighbors(
+                    entity_id=entity_id,
+                    max_hops=2
+                )
+
+                if not neighbors:
+                    return f"No related entities found for '{entity_name}'."
+
+                output = [f"Related entities for '{entity_name}' ({entity[2]}):\n"]
+                for neighbor in neighbors[:10]:  # Limit to top 10
+                    output.append(
+                        f"- {neighbor['entity_text']} ({neighbor['entity_type']})\n"
+                        f"  Relationship: {neighbor['relationship_type']}\n"
+                        f"  Confidence: {neighbor['confidence']:.2f}\n"
+                        f"  Hops: {neighbor['hops']}"
+                    )
+
+                return "\n".join(output)
+            except Exception as e:
+                logger.error(f"Error in find_related_entities tool: {e}")
+                return f"Error finding related entities: {str(e)}"
+
+        def find_entity_mentions(entity_name: str) -> str:
+            """Find all mentions of an entity across documents."""
+            if not settings.enable_graph_rag:
+                return "Entity features are not enabled."
+
+            try:
+                query = """
+                    SELECT
+                        de.entity_text,
+                        de.entity_type,
+                        de.confidence,
+                        d."FileName",
+                        e.content,
+                        de.chunk_id
+                    FROM document_entities de
+                    JOIN document_embeddings e ON de.chunk_id = e.id::text
+                    JOIN "Documents" d ON de.document_id = d."Id"
+                    WHERE LOWER(de.entity_text) LIKE LOWER(:entity_name)
+                    ORDER BY de.confidence DESC
+                    LIMIT 10
+                """
+
+                result = self.db.execute(
+                    text(query),
+                    {"entity_name": f"%{entity_name}%"}
+                )
+                mentions = result.fetchall()
+
+                if not mentions:
+                    return f"No mentions of '{entity_name}' found in documents."
+
+                output = [f"Mentions of '{entity_name}' across documents:\n"]
+                for idx, mention in enumerate(mentions, 1):
+                    output.append(
+                        f"{idx}. {mention[0]} ({mention[1]}) in {mention[3]}\n"
+                        f"   Confidence: {mention[2]:.2f}\n"
+                        f"   Context: {mention[4][:150]}...\n"
+                    )
+
+                return "\n".join(output)
+            except Exception as e:
+                logger.error(f"Error in find_entity_mentions tool: {e}")
+                return f"Error finding entity mentions: {str(e)}"
+
+        def get_graph_statistics(query: str = "") -> str:
+            """Get statistics about the knowledge graph."""
+            if not settings.enable_graph_rag or self.graph_builder is None:
+                return "Graph features are not enabled."
+
+            try:
+                stats = self.graph_builder.get_graph_statistics()
+
+                if not stats:
+                    return "Knowledge graph has not been built yet."
+
+                output = [
+                    "Knowledge Graph Statistics:",
+                    f"- Nodes (entities): {stats.get('node_count', 0)}",
+                    f"- Edges (relationships): {stats.get('edge_count', 0)}",
+                    f"- Graph density: {stats.get('density', 0):.4f}",
+                    f"- Connected: {stats.get('is_connected', False)}",
+                    f"- Connected components: {stats.get('connected_components', 0)}",
+                    f"- Average clustering: {stats.get('avg_clustering', 0):.4f}",
+                ]
+
+                if 'top_central_nodes' in stats:
+                    output.append("\nMost central entities:")
+                    for node in stats['top_central_nodes'][:5]:
+                        output.append(
+                            f"  - {node['entity_text']} "
+                            f"(centrality: {node['centrality']:.3f})"
+                        )
+
+                return "\n".join(output)
+            except Exception as e:
+                logger.error(f"Error in get_graph_statistics tool: {e}")
+                return f"Error getting graph statistics: {str(e)}"
+
         # Define tools
         tools = [
             Tool(
@@ -231,6 +414,46 @@ class AgentService:
                 description="Get the current date and time. Use this when the user asks about the current time or date."
             ),
         ]
+
+        # Add Graph RAG tools if enabled
+        if settings.enable_graph_rag:
+            tools.extend([
+                Tool(
+                    name="hybrid_search",
+                    func=hybrid_search,
+                    description=(
+                        "Advanced hybrid search combining vector similarity, knowledge graph, and keyword search. "
+                        "Use this for complex queries or when you need more comprehensive results. "
+                        "More powerful than regular search_documents."
+                    )
+                ),
+                Tool(
+                    name="find_related_entities",
+                    func=find_related_entities,
+                    description=(
+                        "Find entities related to a specific entity through the knowledge graph. "
+                        "Use this to explore relationships between concepts, people, organizations, etc. "
+                        "Input should be an entity name."
+                    )
+                ),
+                Tool(
+                    name="find_entity_mentions",
+                    func=find_entity_mentions,
+                    description=(
+                        "Find all mentions of a specific entity across all documents. "
+                        "Use this to track where and how an entity is discussed. "
+                        "Input should be an entity name."
+                    )
+                ),
+                Tool(
+                    name="get_graph_statistics",
+                    func=get_graph_statistics,
+                    description=(
+                        "Get statistics about the knowledge graph (entities, relationships, structure). "
+                        "Use this when the user asks about graph/entity statistics or wants to understand the knowledge base structure."
+                    )
+                ),
+            ])
 
         return tools
 

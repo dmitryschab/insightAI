@@ -11,6 +11,7 @@ from langsmith import traceable
 from app.database import get_db, DocumentEmbedding, Document
 from app.services.document_processor import DocumentProcessor
 from app.services.embedding_service import EmbeddingService
+from app.services.entity_extraction_service import EntityExtractionService
 from app.services.observability_service import observability
 from app.config import settings
 
@@ -65,6 +66,24 @@ async def process_document(
 
         db.bulk_save_objects(doc_embeddings)
         db.commit()
+
+        # Extract entities if Graph RAG is enabled
+        entities_extracted = 0
+        if settings.enable_graph_rag and settings.enable_entity_extraction:
+            try:
+                entity_service = EntityExtractionService(db)
+                for embedding_obj in doc_embeddings:
+                    entity_ids = entity_service.extract_and_store(
+                        text=embedding_obj.content,
+                        chunk_id=str(embedding_obj.id),
+                        document_id=document_id,
+                        use_llm_fallback=settings.use_llm_entity_fallback
+                    )
+                    entities_extracted += len(entity_ids)
+                logger.info(f"Extracted {entities_extracted} entities for document {document_id}")
+            except Exception as entity_error:
+                logger.warning(f"Entity extraction failed for document {document_id}: {entity_error}")
+                # Don't fail the whole process if entity extraction fails
 
         # Calculate metrics
         latency_ms = (time.time() - start_time) * 1000
@@ -256,12 +275,30 @@ async def upload_document(
 
             db.bulk_save_objects(doc_embeddings)
 
+            # Extract entities if Graph RAG is enabled
+            entities_extracted = 0
+            if settings.enable_graph_rag and settings.enable_entity_extraction:
+                try:
+                    entity_service = EntityExtractionService(db)
+                    for embedding_obj in doc_embeddings:
+                        entity_ids = entity_service.extract_and_store(
+                            text=embedding_obj.content,
+                            chunk_id=str(embedding_obj.id),
+                            document_id=str(doc_id),
+                            use_llm_fallback=settings.use_llm_entity_fallback
+                        )
+                        entities_extracted += len(entity_ids)
+                    logger.info(f"Extracted {entities_extracted} entities for document {doc_id}")
+                except Exception as entity_error:
+                    logger.warning(f"Entity extraction failed for document {doc_id}: {entity_error}")
+                    # Don't fail the whole process if entity extraction fails
+
             # Update document status
             document.Status = "processed"
             document.ChunkCount = len(chunks)
             db.commit()
 
-            logger.info(f"Processed document {doc_id}: {len(chunks)} chunks")
+            logger.info(f"Processed document {doc_id}: {len(chunks)} chunks, {entities_extracted} entities")
 
         except Exception as proc_error:
             logger.error(f"Error processing document {doc_id}: {proc_error}")

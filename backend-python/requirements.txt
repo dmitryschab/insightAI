@@ -19,6 +19,14 @@ anthropic==0.18.0
 tiktoken==0.5.2
 ollama>=0.1.0
 
+# Graph RAG - NLP & Entity Extraction
+spacy==3.7.2
+rapidfuzz==3.6.1
+
+# Graph RAG - Graph Analysis
+networkx==3.2.1
+python-louvain==0.16
+
 # Document processing
 pypdf==4.0.0
 python-magic==0.4.27
