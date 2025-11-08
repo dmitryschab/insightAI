@@ -12,6 +12,7 @@ from app.database import get_db, DocumentEmbedding, Document
 from app.services.document_processor import DocumentProcessor
 from app.services.embedding_service import EmbeddingService
 from app.services.entity_extraction_service import EntityExtractionService
+from app.services.relationship_extraction_service import RelationshipExtractionService
 from app.services.observability_service import observability
 from app.config import settings
 
@@ -81,6 +82,26 @@ async def process_document(
                     )
                     entities_extracted += len(entity_ids)
                 logger.info(f"Extracted {entities_extracted} entities for document {document_id}")
+
+                # Extract relationships between entities
+                logger.info(f"Checking if relationship extraction should run: entities_extracted={entities_extracted}")
+                if entities_extracted > 0:
+                    logger.info(f"Starting relationship extraction for document {document_id}")
+                    try:
+                        relationship_service = RelationshipExtractionService(db)
+                        relationships_extracted = 0
+                        for embedding_obj in doc_embeddings:
+                            rel_count = relationship_service.extract_and_store_chunk_relationships(
+                                chunk_text=embedding_obj.content,
+                                chunk_id=str(embedding_obj.id),
+                                document_id=document_id,
+                                use_llm=settings.use_llm_entity_fallback
+                            )
+                            relationships_extracted += rel_count
+                        logger.info(f"Extracted {relationships_extracted} relationships for document {document_id}")
+                    except Exception as rel_error:
+                        logger.warning(f"Relationship extraction failed for document {document_id}: {rel_error}")
+
             except Exception as entity_error:
                 logger.warning(f"Entity extraction failed for document {document_id}: {entity_error}")
                 # Don't fail the whole process if entity extraction fails
@@ -274,6 +295,8 @@ async def upload_document(
                 doc_embeddings.append(doc_embedding)
 
             db.bulk_save_objects(doc_embeddings)
+            db.commit()  # Commit embeddings before entity extraction
+            db.refresh(document)  # Refresh to ensure document exists in DB
 
             # Extract entities if Graph RAG is enabled
             entities_extracted = 0
@@ -289,6 +312,24 @@ async def upload_document(
                         )
                         entities_extracted += len(entity_ids)
                     logger.info(f"Extracted {entities_extracted} entities for document {doc_id}")
+
+                    # Extract relationships between entities
+                    if entities_extracted > 0:
+                        try:
+                            relationship_service = RelationshipExtractionService(db)
+                            relationships_extracted = 0
+                            for embedding_obj in doc_embeddings:
+                                rel_count = relationship_service.extract_and_store_chunk_relationships(
+                                    chunk_text=embedding_obj.content,
+                                    chunk_id=str(embedding_obj.id),
+                                    document_id=str(doc_id),
+                                    use_llm=settings.use_llm_entity_fallback
+                                )
+                                relationships_extracted += rel_count
+                            logger.info(f"Extracted {relationships_extracted} relationships for document {doc_id}")
+                        except Exception as rel_error:
+                            logger.warning(f"Relationship extraction failed for document {doc_id}: {rel_error}")
+
                 except Exception as entity_error:
                     logger.warning(f"Entity extraction failed for document {doc_id}: {entity_error}")
                     # Don't fail the whole process if entity extraction fails
