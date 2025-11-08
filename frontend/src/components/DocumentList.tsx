@@ -7,6 +7,7 @@ interface DocumentListProps {
   loading: boolean;
   onDelete: (id: string) => void;
   onRefresh: () => void;
+  onViewGraph?: (documentId: string) => void;
 }
 
 const DocumentList: React.FC<DocumentListProps> = ({
@@ -14,6 +15,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   loading,
   onDelete,
   onRefresh,
+  onViewGraph,
 }) => {
   const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) return bytes + ' B';
@@ -86,6 +88,15 @@ const DocumentList: React.FC<DocumentListProps> = ({
               </div>
 
               <div className="document-actions">
+                {doc.status === 'processed' && onViewGraph && (
+                  <button
+                    className="graph-button"
+                    onClick={() => onViewGraph(doc.id)}
+                    title="View entity-relationship graph"
+                  >
+                    📊 Graph
+                  </button>
+                )}
                 <button
                   className="delete-button"
                   onClick={() => {

@@ -1,0 +1,271 @@
+.documents-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #fafafa;
+}
+
+.documents-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 32px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.header-content h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.header-content p {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  opacity: 0.9;
+  font-weight: 400;
+}
+
+.header-nav {
+  display: flex;
+  gap: 24px;
+}
+
+.nav-link {
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-link.active {
+  background: rgba(255, 255, 255, 0.2);
+  border-bottom: 2px solid white;
+}
+
+.documents-main {
+  flex: 1;
+  padding: 24px 32px;
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.error-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  margin-bottom: 24px;
+  color: #856404;
+  font-size: 14px;
+}
+
+.error-banner button {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #856404;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.error-banner button:hover {
+  color: #5a3e00;
+}
+
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 24px;
+}
+
+.upload-section,
+.documents-section,
+.search-section,
+.agent-section {
+  background: white;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.document-stats {
+  display: flex;
+  gap: 8px;
+}
+
+.stat-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  background: #f0f0f0;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #666;
+  font-weight: 500;
+}
+
+.upload-section h2,
+.documents-section h2,
+.search-section h2,
+.agent-section h2 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.documents-section,
+.search-section,
+.agent-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.documents-section > div:not(.section-header) {
+  flex: 1;
+  min-height: 300px;
+}
+
+/* Hover effects */
+.upload-section:hover,
+.documents-section:hover,
+.search-section:hover,
+.agent-section:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: box-shadow 0.2s ease;
+}
+
+/* Responsive Design */
+@media (max-width: 1400px) {
+  .documents-main {
+    padding: 16px 24px;
+  }
+
+  .grid-container {
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .documents-header {
+    padding: 16px 20px;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .header-content h1 {
+    font-size: 24px;
+  }
+
+  .header-content p {
+    font-size: 13px;
+  }
+
+  .header-nav {
+    width: 100%;
+  }
+
+  .grid-container {
+    grid-template-columns: 1fr;
+  }
+
+  .documents-main {
+    padding: 12px 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .documents-page {
+    min-height: auto;
+  }
+
+  .documents-header {
+    padding: 12px 16px;
+  }
+
+  .header-content h1 {
+    font-size: 20px;
+  }
+
+  .header-nav {
+    gap: 16px;
+  }
+
+  .documents-main {
+    padding: 12px;
+  }
+
+  .upload-section,
+  .documents-section,
+  .search-section,
+  .agent-section {
+    padding: 16px;
+    border-radius: 6px;
+  }
+
+  .section-header {
+    margin-bottom: 12px;
+  }
+
+  .section-header h2 {
+    font-size: 16px;
+  }
+
+  .upload-section h2,
+  .documents-section h2,
+  .search-section h2,
+  .agent-section h2 {
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+
+  .grid-container {
+    gap: 12px;
+  }
+
+  .error-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .stat-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+  }
+}

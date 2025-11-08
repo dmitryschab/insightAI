@@ -159,3 +159,25 @@
   transform: translate(1px, 1px);
   box-shadow: -1px -1px 0 rgba(0, 0, 0, 0.2);
 }
+
+.graph-button {
+  background: white;
+  color: #4a7a8b;
+  border: 2px solid #4a7a8b;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  transition: all 0.1s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex: 1;
+}
+
+.graph-button:hover {
+  background: #4a7a8b;
+  color: white;
+  transform: translate(1px, 1px);
+  box-shadow: -1px -1px 0 rgba(0, 0, 0, 0.2);
+}
