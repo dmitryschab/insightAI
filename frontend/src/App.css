@@ -1,56 +1,89 @@
 .App {
   min-height: 100vh;
-  color: #333;
+  color: #1a1a1a;
 }
 
 .App-header {
-  background: rgba(255, 255, 255, 0.95);
-  padding: 2rem;
-  text-align: center;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  background: #3a3a3a;
+  padding: 4rem 2rem;
+  text-align: left;
+  border-bottom: 4px solid #6b8e23;
+  position: relative;
+  overflow: hidden;
+}
+
+.App-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 200px;
+  height: 200px;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path fill="%236b8e23" opacity="0.15" d="M100,20 Q110,50 100,80 Q90,50 100,20 M100,80 Q110,110 100,140 Q90,110 100,80 M70,100 Q80,130 60,160 Q50,130 70,100 M130,100 Q140,130 120,160 Q130,130 130,100"/></svg>');
+  background-size: contain;
+  background-repeat: no-repeat;
+  opacity: 0.3;
 }
 
 .App-header h1 {
-  font-size: 2.5rem;
-  color: #667eea;
+  font-size: 3.5rem;
+  color: #f5f5f5;
   margin-bottom: 0.5rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  position: relative;
+  z-index: 1;
+  text-transform: uppercase;
+  font-family: 'Courier New', monospace;
 }
 
 .App-header p {
-  color: #666;
-  font-size: 1.1rem;
+  color: #b0b0b0;
+  font-size: 1rem;
+  position: relative;
+  z-index: 1;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: bold;
 }
 
 .App-main {
-  padding: 2rem;
+  padding: 3rem 2rem;
   max-width: 1400px;
   margin: 0 auto;
 }
 
 .error-banner {
-  background: #ff4444;
-  color: white;
-  padding: 1rem;
-  border-radius: 8px;
+  background: #4a2b2b;
+  color: #ff6b6b;
+  padding: 1.5rem;
+  border: 3px solid #ff6b6b;
   margin-bottom: 2rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
 }
 
 .error-banner button {
   background: none;
   border: none;
-  color: white;
+  color: #ff6b6b;
   font-size: 1.5rem;
   cursor: pointer;
   padding: 0 0.5rem;
+  font-weight: bold;
+}
+
+.error-banner button:hover {
+  transform: scale(1.2);
 }
 
 .grid-container {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-  gap: 2rem;
+  gap: 2.5rem;
   margin-top: 2rem;
 }
 
@@ -58,10 +91,27 @@
 .documents-section,
 .search-section,
 .agent-section {
-  background: rgba(255, 255, 255, 0.95);
-  padding: 2rem;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  background: #f5f5f5;
+  padding: 2.5rem;
+  border: 3px solid #3a3a3a;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.2);
+  position: relative;
+}
+
+.upload-section::before,
+.documents-section::before,
+.search-section::before,
+.agent-section::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 60px;
+  height: 60px;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="%236b8e23" opacity="0.1" d="M50,10 Q60,30 55,50 Q50,65 50,80 M40,50 Q30,65 35,85 M60,50 Q70,65 65,85"/></svg>');
+  background-size: contain;
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 .agent-section {
@@ -72,9 +122,15 @@
 .documents-section h2,
 .search-section h2,
 .agent-section h2 {
-  color: #667eea;
+  color: #2b2b2b;
   margin-bottom: 1.5rem;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-family: 'Courier New', monospace;
+  border-bottom: 2px solid #6b8e23;
+  padding-bottom: 0.75rem;
 }
 
 @media (max-width: 768px) {
@@ -86,7 +142,18 @@
     font-size: 2rem;
   }
 
+  .App-header {
+    padding: 2rem 1rem;
+  }
+
   .App-main {
-    padding: 1rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .upload-section,
+  .documents-section,
+  .search-section,
+  .agent-section {
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.15);
   }
 }

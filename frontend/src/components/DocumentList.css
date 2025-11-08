@@ -9,18 +9,24 @@
 }
 
 .refresh-button {
-  background: #667eea;
-  color: white;
-  border: none;
+  background: #3a3a3a;
+  color: #f5f5f5;
+  border: 3px solid #3a3a3a;
   padding: 0.5rem 1rem;
-  border-radius: 6px;
   cursor: pointer;
   font-size: 0.9rem;
-  transition: all 0.2s ease;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  transition: all 0.1s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .refresh-button:hover {
-  background: #764ba2;
+  background: #6b8e23;
+  border-color: #6b8e23;
+  transform: translate(1px, 1px);
+  box-shadow: -1px -1px 0 rgba(0, 0, 0, 0.15);
 }
 
 .loading-container {
@@ -35,11 +41,15 @@
   text-align: center;
   padding: 3rem 1rem;
   color: #666;
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 0.9rem;
 }
 
 .empty-hint {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   margin-top: 0.5rem;
+  color: #999;
 }
 
 .documents {
@@ -52,15 +62,16 @@
 
 .document-card {
   background: white;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
+  border: 2px solid #3a3a3a;
   padding: 1rem;
-  transition: all 0.2s ease;
+  transition: all 0.1s ease;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.1);
 }
 
 .document-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.15);
+  transform: translate(-2px, -2px);
+  border-color: #6b8e23;
 }
 
 .document-header {
@@ -72,37 +83,44 @@
 
 .document-name {
   font-size: 1rem;
-  color: #333;
+  color: #2b2b2b;
   margin: 0;
   word-break: break-word;
+  font-weight: bold;
 }
 
 .status-badge {
   padding: 0.25rem 0.75rem;
-  border-radius: 12px;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: bold;
   text-transform: uppercase;
+  border: 2px solid;
+  background: white;
+  letter-spacing: 0.5px;
 }
 
 .status-pending {
   background: #ffeaa7;
-  color: #d63031;
+  color: #8b7355;
+  border-color: #8b7355;
 }
 
 .status-processing {
-  background: #74b9ff;
-  color: #0984e3;
+  background: #b0d4ff;
+  color: #4a5a8a;
+  border-color: #4a5a8a;
 }
 
 .status-completed {
-  background: #55efc4;
-  color: #00b894;
+  background: #d4f4dd;
+  color: #4a7a5a;
+  border-color: #4a7a5a;
 }
 
 .status-failed {
-  background: #fab1a0;
-  color: #d63031;
+  background: #f5c5ba;
+  color: #8b4a4a;
+  border-color: #8b4a4a;
 }
 
 .document-details {
@@ -122,16 +140,22 @@
 }
 
 .delete-button {
-  background: #ff4444;
-  color: white;
-  border: none;
+  background: white;
+  color: #8b4a4a;
+  border: 2px solid #8b4a4a;
   padding: 0.5rem 1rem;
-  border-radius: 6px;
   cursor: pointer;
   font-size: 0.9rem;
-  transition: all 0.2s ease;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+  transition: all 0.1s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .delete-button:hover {
-  background: #cc0000;
+  background: #8b4a4a;
+  color: white;
+  transform: translate(1px, 1px);
+  box-shadow: -1px -1px 0 rgba(0, 0, 0, 0.2);
 }
