@@ -36,6 +36,178 @@ def get_color_for_entity_type(entity_type: str) -> str:
     return color_map.get(entity_type, "#B3B6B7")
 
 
+@router.get("/all")
+async def get_all_documents_graph(
+    entity_types: Optional[List[str]] = Query(None),
+    min_confidence: Optional[float] = Query(0.5, description="Minimum relationship confidence"),
+    max_nodes: Optional[int] = Query(500, description="Maximum nodes to return"),
+    document_ids: Optional[List[str]] = Query(None, description="Filter by specific document IDs"),
+    db: Session = Depends(get_db)
+):
+    """
+    Get combined entity-relationship graph across ALL documents.
+
+    Returns a unified knowledge graph showing entities and relationships from all uploaded documents.
+    """
+    try:
+        if not settings.enable_graph_rag:
+            raise HTTPException(
+                status_code=501,
+                detail="Graph RAG features are not enabled"
+            )
+
+        entity_service = EntityExtractionService(db)
+        relationship_service = RelationshipExtractionService(db)
+
+        # Get all entities across all documents (or filtered by document_ids)
+        if document_ids:
+            # Get entities for specific documents
+            all_entities = []
+            for doc_id in document_ids:
+                entities = entity_service.get_entities_by_document(
+                    document_id=doc_id,
+                    entity_types=entity_types
+                )
+                all_entities.extend(entities)
+        else:
+            # Get all entities from the database
+            # This is a more efficient query if the service supports it
+            all_entities = entity_service.get_all_entities(entity_types=entity_types)
+
+        if not all_entities:
+            return {
+                "nodes": [],
+                "edges": [],
+                "stats": {
+                    "total_entities": 0,
+                    "total_relationships": 0,
+                    "total_documents": 0,
+                    "entity_types": {}
+                }
+            }
+
+        # Filter out numeric/unwanted entities using same logic as relationship extraction
+        def should_include_entity(entity_text: str, entity_type: str) -> bool:
+            """Filter out unwanted entities (numbers, very short, etc.)."""
+            if entity_type in ['CARDINAL', 'ORDINAL', 'QUANTITY', 'PERCENT', 'MONEY']:
+                return False
+            if entity_text.replace('.', '').replace(',', '').isdigit():
+                return False
+            if len(entity_text) < 3 and entity_type not in ['ORG', 'PRODUCT']:
+                return False
+            stop_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for'}
+            if entity_text.lower() in stop_words:
+                return False
+            return True
+
+        # Filter entities
+        filtered_entities = [
+            e for e in all_entities
+            if should_include_entity(e.get("entity_text", ""), e.get("entity_type", ""))
+        ]
+
+        if not filtered_entities:
+            return {
+                "nodes": [],
+                "edges": [],
+                "stats": {
+                    "total_entities": 0,
+                    "total_relationships": 0,
+                    "total_documents": 0,
+                    "entity_types": {}
+                }
+            }
+
+        # Limit nodes if necessary (keep top ones by importance/frequency)
+        if len(filtered_entities) > max_nodes:
+            filtered_entities = filtered_entities[:max_nodes]
+
+        # Build nodes
+        nodes = []
+        entity_map = {}
+        entity_types_count = {}
+        documents_involved = set()
+
+        for entity in filtered_entities:
+            entity_id = str(entity.get("id", ""))
+            entity_text = entity.get("entity_text", "Unknown")
+            entity_type = entity.get("entity_type", "CONCEPT")
+            doc_id = entity.get("document_id")
+
+            if doc_id:
+                documents_involved.add(str(doc_id))
+
+            entity_map[entity_id] = entity_text
+            entity_types_count[entity_type] = entity_types_count.get(entity_type, 0) + 1
+
+            nodes.append({
+                "id": entity_id,
+                "label": entity_text,
+                "title": f"{entity_text} ({entity_type})",
+                "type": entity_type,
+                "color": get_color_for_entity_type(entity_type),
+                "font": {"size": 12},
+                "size": 25,
+            })
+
+        # Get all relationships between these entities
+        edges = []
+        relationships_seen = set()
+
+        for entity in all_entities:
+            entity_id = str(entity.get("id", ""))
+            relationships = relationship_service.get_entity_relationships(
+                entity_id=entity_id,
+                min_confidence=min_confidence
+            )
+
+            for rel in relationships:
+                source_id = str(rel.get("source_entity_id", ""))
+                target_id = str(rel.get("target_entity_id", ""))
+                rel_type = rel.get("relationship_type", "UNKNOWN")
+                confidence = rel.get("confidence", 0.5)
+                evidence = rel.get("evidence", "")
+
+                # Avoid duplicate edges
+                edge_key = tuple(sorted([source_id, target_id])) + (rel_type,)
+                if edge_key in relationships_seen:
+                    continue
+                relationships_seen.add(edge_key)
+
+                # Only include edges where both entities are in our node set
+                if source_id in entity_map and target_id in entity_map:
+                    edge_width = min(confidence * 5, 4)
+                    edges.append({
+                        "from": source_id,
+                        "to": target_id,
+                        "label": rel_type,
+                        "title": f"{rel_type} (Confidence: {confidence:.2f})\n{evidence}",
+                        "value": confidence,
+                        "width": edge_width,
+                        "color": {
+                            "color": f"rgba(100, 150, 200, {confidence})",
+                        },
+                        "font": {"size": 10},
+                    })
+
+        return {
+            "nodes": nodes,
+            "edges": edges,
+            "stats": {
+                "total_entities": len(nodes),
+                "total_relationships": len(edges),
+                "total_documents": len(documents_involved),
+                "entity_types": entity_types_count,
+            }
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting combined graph: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/document/{document_id}")
 async def get_document_graph(
     document_id: str,

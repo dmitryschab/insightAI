@@ -87,17 +87,14 @@ const GraphVisualization: React.FC<GraphVisualizationProps> = ({
         zoomView: true,
         dragView: true,
       },
-      plugins: {
-        clustering: true,
-      },
-    };
+    } as any;
 
     // Create network
     const networkData = { nodes, edges };
     networkRef.current = new Network(containerRef.current, networkData, options);
 
     // Event listeners
-    networkRef.current.on('click', (params) => {
+    networkRef.current.on('click', (params: any) => {
       if (params.nodes.length > 0) {
         const nodeId = params.nodes[0];
         setSelectedNode(nodeId);

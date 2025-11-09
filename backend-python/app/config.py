@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     hybrid_keyword_weight: float = 0.2
 
     # Graph construction settings
-    min_relationship_confidence: float = 0.6
+    min_relationship_confidence: float = 0.3  # Lowered from 0.6 to allow more relationships
     max_graph_traversal_depth: int = 3
     community_detection_algorithm: str = "louvain"  # or "leiden", "label_propagation"
 

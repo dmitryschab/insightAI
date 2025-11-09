@@ -390,3 +390,72 @@ async def delete_document(document_id: str, db: Session = Depends(get_db)):
         logger.error(f"Error deleting document {document_id}: {e}")
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/extract-relationships-all")
+async def extract_relationships_for_all_documents(
+    db: Session = Depends(get_db)
+):
+    """Extract relationships for all documents that have entities."""
+    try:
+        logger.info("Starting relationship extraction for all documents")
+
+        # Get all processed documents
+        documents = db.query(Document).filter(
+            Document.Status.in_(["processed", "completed"])
+        ).all()
+
+        total_documents = len(documents)
+        total_relationships = 0
+        processed_count = 0
+
+        relationship_service = RelationshipExtractionService(db)
+
+        for document in documents:
+            try:
+                doc_id = str(document.Id)
+                logger.info(f"Processing document {doc_id}")
+
+                # Get all chunks for this document
+                doc_embeddings = db.query(DocumentEmbedding).filter(
+                    DocumentEmbedding.document_id == document.Id
+                ).all()
+
+                if not doc_embeddings:
+                    logger.info(f"No chunks found for document {doc_id}")
+                    continue
+
+                doc_relationships = 0
+                for embedding_obj in doc_embeddings:
+                    try:
+                        rel_count = relationship_service.extract_and_store_chunk_relationships(
+                            chunk_text=embedding_obj.content,
+                            chunk_id=str(embedding_obj.id),
+                            document_id=doc_id,
+                            use_llm=settings.use_llm_entity_fallback
+                        )
+                        doc_relationships += rel_count
+                    except Exception as chunk_error:
+                        logger.warning(f"Error processing chunk {embedding_obj.id}: {chunk_error}")
+                        continue
+
+                total_relationships += doc_relationships
+                processed_count += 1
+                logger.info(f"Extracted {doc_relationships} relationships for document {doc_id}")
+
+            except Exception as doc_error:
+                logger.warning(f"Error processing document {document.Id}: {doc_error}")
+                continue
+
+        logger.info(f"Relationship extraction complete: {processed_count}/{total_documents} documents, {total_relationships} relationships")
+
+        return {
+            "status": "success",
+            "total_documents": total_documents,
+            "processed_documents": processed_count,
+            "total_relationships_extracted": total_relationships
+        }
+
+    except Exception as e:
+        logger.error(f"Error in bulk relationship extraction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

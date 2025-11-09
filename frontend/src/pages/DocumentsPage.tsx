@@ -52,8 +52,8 @@ function DocumentsPage() {
     }
   };
 
-  const handleViewGraph = (documentId: string) => {
-    navigate(`/graph/${documentId}`);
+  const handleViewGraph = () => {
+    navigate('/graph');
   };
 
   return (
@@ -65,6 +65,9 @@ function DocumentsPage() {
         </div>
         <nav className="header-nav">
           <a href="/documents" className="nav-link active">Documents</a>
+          <button className="nav-button" onClick={handleViewGraph}>
+            📊 Knowledge Graph
+          </button>
         </nav>
       </header>
 
@@ -96,7 +99,6 @@ function DocumentsPage() {
               loading={loading}
               onDelete={handleDocumentDelete}
               onRefresh={loadDocuments}
-              onViewGraph={handleViewGraph}
             />
           </div>
 

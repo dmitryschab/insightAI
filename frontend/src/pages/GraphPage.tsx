@@ -1,81 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import GraphVisualization from '../components/GraphVisualization';
-import { documentService } from '../services/documentService';
+import { graphService, GraphData } from '../services/graphService';
 import '../styles/GraphPage.css';
 
-interface GraphData {
-  document_id: string;
-  nodes: Array<{
-    id: string;
-    label: string;
-    title: string;
-    type: string;
-    color: string;
-    font: { size: number };
-    size: number;
-  }>;
-  edges: Array<{
-    from: string;
-    to: string;
-    label: string;
-    title: string;
-    value: number;
-    width: number;
-    color: { color: string };
-    font: { size: number };
-  }>;
-  stats: {
-    total_entities: number;
-    total_relationships: number;
-    entity_types: Record<string, number>;
-  };
-}
-
 const GraphPage: React.FC = () => {
-  const { documentId } = useParams<{ documentId: string }>();
   const navigate = useNavigate();
   const [graphData, setGraphData] = useState<GraphData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [document, setDocument] = useState<any>(null);
   const [minConfidence, setMinConfidence] = useState(0.5);
-  const [maxNodes, setMaxNodes] = useState(200);
+  const [maxNodes, setMaxNodes] = useState(500);
 
   useEffect(() => {
-    if (!documentId) {
-      setError('No document ID provided');
-      return;
-    }
-
     loadGraphData();
-  }, [documentId, minConfidence, maxNodes]);
+  }, [minConfidence, maxNodes]);
 
   const loadGraphData = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      // Fetch graph data from backend
-      const response = await fetch(
-        `/api/graphs/document/${documentId}?min_confidence=${minConfidence}&max_nodes=${maxNodes}`
-      );
-
-      if (!response.ok) {
-        throw new Error(`Failed to load graph: ${response.statusText}`);
-      }
-
-      const data = await response.json();
+      // Fetch unified knowledge graph from backend
+      const data = await graphService.getAllGraphData(minConfidence, maxNodes);
       setGraphData(data);
-
-      // Also load document info for display
-      try {
-        const docs = await documentService.getDocuments();
-        const doc = docs.find((d) => d.id === documentId);
-        setDocument(doc);
-      } catch (err) {
-        console.error('Failed to load document info:', err);
-      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       setError(message);
@@ -98,7 +46,7 @@ const GraphPage: React.FC = () => {
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `graph-${documentId}-${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `knowledge-graph-${new Date().toISOString().split('T')[0]}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -111,8 +59,8 @@ const GraphPage: React.FC = () => {
         </button>
 
         <div className="page-title">
-          <h1>Entity-Relationship Graph</h1>
-          {document && <p className="document-name">{document.fileName}</p>}
+          <h1>Knowledge Graph</h1>
+          <p className="document-name">All Documents</p>
         </div>
 
         <div className="controls">
@@ -184,7 +132,7 @@ const GraphPage: React.FC = () => {
           <div className="stats-summary">
             <span>📊 {graphData.stats.total_entities} entities</span>
             <span>🔗 {graphData.stats.total_relationships} relationships</span>
-            <span>📈 Density: {(graphData.stats.total_relationships / graphData.stats.total_entities).toFixed(2)}</span>
+            <span>📚 {graphData.stats.total_documents} documents</span>
           </div>
         </div>
       )}

@@ -10,7 +10,7 @@ function App() {
       <Routes>
         <Route path="/" element={<DocumentsPage />} />
         <Route path="/documents" element={<DocumentsPage />} />
-        <Route path="/graph/:documentId" element={<GraphPage />} />
+        <Route path="/graph" element={<GraphPage />} />
       </Routes>
     </Router>
   );

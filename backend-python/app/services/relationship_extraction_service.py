@@ -14,6 +14,7 @@ import json
 
 from anthropic import Anthropic
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.config import settings
 
@@ -70,11 +71,33 @@ class RelationshipExtractionService:
             self.anthropic_client = Anthropic(api_key=settings.anthropic_api_key)
             logger.info("Claude Sonnet enabled for relationship extraction")
 
+    @staticmethod
+    def should_include_entity(entity_text: str, entity_type: str) -> bool:
+        """Filter out unwanted entities (numbers, very short, etc.)."""
+        # Exclude numeric types
+        if entity_type in ['CARDINAL', 'ORDINAL', 'QUANTITY', 'PERCENT', 'MONEY']:
+            return False
+
+        # Exclude if text is purely numeric
+        if entity_text.replace('.', '').replace(',', '').isdigit():
+            return False
+
+        # Exclude very short entities (< 3 chars) unless they're known acronyms
+        if len(entity_text) < 3 and entity_type not in ['ORG', 'PRODUCT']:
+            return False
+
+        # Exclude common stop words
+        stop_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for'}
+        if entity_text.lower() in stop_words:
+            return False
+
+        return True
+
     def extract_co_occurrence_relationships(
         self,
         chunk_id: str,
         document_id: str,
-        window_size: int = 100
+        window_size: int = 300  # Increased from 100 to 300
     ) -> List[EntityRelationship]:
         """
         Extract relationships based on entity co-occurrence in same chunk.
@@ -82,7 +105,7 @@ class RelationshipExtractionService:
         Args:
             chunk_id: Chunk ID to analyze
             document_id: Document ID
-            window_size: Character window for co-occurrence (default: 100)
+            window_size: Character window for co-occurrence (default: 300)
 
         Returns:
             List of EntityRelationship objects
@@ -98,11 +121,20 @@ class RelationshipExtractionService:
                 ORDER BY start_position
             """
 
-            result = self.db.execute(query, {"chunk_id": chunk_id})
-            entities = result.fetchall()
+            result = self.db.execute(text(query), {"chunk_id": chunk_id})
+            all_entities = result.fetchall()
+
+            # Filter out unwanted entities
+            entities = [
+                e for e in all_entities
+                if self.should_include_entity(e[1], e[2])  # e[1]=text, e[2]=type
+            ]
 
             if len(entities) < 2:
+                logger.info(f"Chunk {chunk_id}: Only {len(entities)} valid entities after filtering (from {len(all_entities)} total)")
                 return relationships
+
+            logger.info(f"Chunk {chunk_id}: {len(entities)} valid entities (filtered from {len(all_entities)})")
 
             # Find co-occurring entities within window
             for i, entity1 in enumerate(entities):
@@ -110,12 +142,16 @@ class RelationshipExtractionService:
                     e1_id, e1_text, e1_type, e1_start, e1_end = entity1
                     e2_id, e2_text, e2_type, e2_start, e2_end = entity2
 
+                    # Skip if positions are None
+                    if e1_start is None or e2_start is None:
+                        continue
+
                     # Calculate distance between entities
                     distance = abs(e2_start - e1_end)
 
                     if distance <= window_size:
                         # Entities are close enough - create relationship
-                        confidence = 1.0 - (distance / window_size) * 0.3  # Higher confidence for closer entities
+                        confidence = max(0.5, 1.0 - (distance / window_size) * 0.4)  # 0.5-1.0 range
 
                         relationships.append(EntityRelationship(
                             source_entity_id=e1_id,
@@ -131,7 +167,7 @@ class RelationshipExtractionService:
                             }
                         ))
 
-            logger.debug(f"Found {len(relationships)} co-occurrence relationships in chunk {chunk_id}")
+            logger.info(f"Found {len(relationships)} co-occurrence relationships in chunk {chunk_id}")
 
         except Exception as e:
             logger.error(f"Error extracting co-occurrence relationships: {e}")
@@ -291,7 +327,7 @@ Only include relationships explicitly supported by the text. Be precise and cons
                 """
 
                 existing = self.db.execute(
-                    check_query,
+                    text(check_query),
                     {
                         "source_id": rel.source_entity_id,
                         "target_id": rel.target_entity_id,
@@ -317,7 +353,7 @@ Only include relationships explicitly supported by the text. Be precise and cons
                 """
 
                 result = self.db.execute(
-                    query,
+                    text(query),
                     {
                         "source_id": rel.source_entity_id,
                         "target_id": rel.target_entity_id,
@@ -380,10 +416,16 @@ Only include relationships explicitly supported by the text. Be precise and cons
                 FROM document_entities
                 WHERE chunk_id = :chunk_id
             """
-            result = self.db.execute(query, {"chunk_id": chunk_id})
-            entities = [
+            result = self.db.execute(text(query), {"chunk_id": chunk_id})
+            all_entities_llm = [
                 {"id": str(row[0]), "entity_text": row[1], "entity_type": row[2]}
                 for row in result.fetchall()
+            ]
+
+            # Filter out unwanted entities for LLM
+            entities = [
+                e for e in all_entities_llm
+                if self.should_include_entity(e["entity_text"], e["entity_type"])
             ]
 
             if len(entities) >= 2:
@@ -393,12 +435,16 @@ Only include relationships explicitly supported by the text. Be precise and cons
                     chunk_id=chunk_id
                 )
                 all_relationships.extend(llm_rels)
+            else:
+                logger.debug(f"Chunk {chunk_id}: Only {len(entities)} valid entities for LLM (filtered from {len(all_entities_llm)})")
 
         # Filter by confidence threshold
         filtered_rels = [
             rel for rel in all_relationships
             if rel.confidence >= settings.min_relationship_confidence
         ]
+
+        logger.info(f"Chunk {chunk_id}: {len(all_relationships)} relationships before filtering, {len(filtered_rels)} after confidence threshold {settings.min_relationship_confidence}")
 
         # Store relationships
         stored_ids = self.store_relationships(
@@ -452,7 +498,7 @@ Only include relationships explicitly supported by the text. Be precise and cons
 
             query += " ORDER BY r.confidence DESC"
 
-            result = self.db.execute(query, params)
+            result = self.db.execute(text(query), params)
             rows = result.fetchall()
 
             relationships = []

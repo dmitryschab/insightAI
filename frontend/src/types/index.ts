@@ -5,7 +5,7 @@ export interface Document {
   contentType: string;
   fileSize: number;
   uploadedAt: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'processed';
   chunkCount: number;
 }
 

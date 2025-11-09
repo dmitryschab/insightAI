@@ -22,6 +22,7 @@ except ImportError:
 from anthropic import Anthropic
 from rapidfuzz import fuzz
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.config import settings
 
@@ -595,6 +596,68 @@ Only extract entities that clearly fit the categories above. Be precise."""
 
         except Exception as e:
             logger.error(f"Error retrieving entities: {e}")
+            return []
+
+    def get_all_entities(
+        self,
+        entity_types: Optional[List[str]] = None,
+        limit: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Retrieve all entities across all documents.
+
+        Args:
+            entity_types: Optional filter for entity types
+            limit: Optional limit on number of entities to return
+
+        Returns:
+            List of entity dictionaries
+        """
+        try:
+            query = """
+                SELECT
+                    id, entity_text, entity_type, chunk_id, document_id,
+                    start_position, end_position, confidence,
+                    canonical_entity_id, metadata, created_at
+                FROM document_entities
+                WHERE 1=1
+            """
+
+            params = {}
+
+            if entity_types:
+                query += " AND entity_type = ANY(:entity_types)"
+                params["entity_types"] = entity_types
+
+            query += " ORDER BY confidence DESC, created_at DESC"
+
+            if limit:
+                query += " LIMIT :limit"
+                params["limit"] = limit
+
+            result = self.db.execute(text(query), params)
+            rows = result.fetchall()
+
+            entities = []
+            for row in rows:
+                entities.append({
+                    "id": str(row[0]),
+                    "entity_text": row[1],
+                    "entity_type": row[2],
+                    "chunk_id": str(row[3]) if row[3] else None,
+                    "document_id": str(row[4]) if row[4] else None,
+                    "start_position": row[5],
+                    "end_position": row[6],
+                    "confidence": row[7],
+                    "canonical_entity_id": str(row[8]) if row[8] else None,
+                    "metadata": row[9],
+                    "created_at": row[10].isoformat() if row[10] else None
+                })
+
+            return entities
+
+        except Exception as e:
+            logger.error(f"Error retrieving all entities: {e}")
             return []
 
     def get_entity_statistics(self, document_id: Optional[str] = None) -> Dict[str, Any]:
