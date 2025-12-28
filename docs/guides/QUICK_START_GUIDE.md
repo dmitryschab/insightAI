@@ -8,7 +8,7 @@
 ### 1. Install Test Dependencies
 
 ```bash
-cd /home/dmitryschab/Documents/projects/insightai/backend-python
+cd backend-python
 pip install -r requirements.txt
 ```
 

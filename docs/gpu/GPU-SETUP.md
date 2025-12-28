@@ -18,7 +18,7 @@ This guide will help you set up GPU acceleration for Ollama to run Qwen models l
 Run the provided installation script:
 
 ```bash
-cd /home/dmitryschab/Documents/projects/insightai
+cd /path/to/insightai
 bash install-gpu-support.sh
 ```
 
@@ -81,7 +81,7 @@ Find the Ollama service and uncomment the GPU configuration:
 ## Start Ollama with GPU
 
 ```bash
-cd /home/dmitryschab/Documents/projects/insightai
+cd /path/to/insightai
 
 # Remove old container if exists
 docker-compose down ollama
@@ -143,7 +143,7 @@ docker exec insightai-ollama ollama run nomic-embed-text "Hello world"
 After GPU setup is complete:
 
 ```bash
-cd /home/dmitryschab/Documents/projects/insightai
+cd /path/to/insightai
 
 # Rebuild Python backend with new dependencies
 docker-compose build backend-python

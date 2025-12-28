@@ -36,7 +36,7 @@ Your observability system is **production-ready** and tracking all operations:
 
 ```env
 LANGCHAIN_TRACING_V2=true
-LANGCHAIN_API_KEY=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
+LANGCHAIN_API_KEY=your_langsmith_api_key_here
 LANGCHAIN_PROJECT=insightAI_service
 ```
 
@@ -113,7 +113,7 @@ docker logs insightai-backend-python 2>&1 | grep "agent_chat"
 
 **Step 2: Verify Service Key**
 1. Go to **Settings → API Keys**
-2. Find key: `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`
+2. Find your service key
 3. Verify:
    - ✅ Status is **Active**
    - ✅ Has **Write** permissions (not read-only)
